@@ -76,6 +76,11 @@ class GameScene extends Phaser.Scene {
       car.body.setVelocityY(60 + Math.random()*40);
       this.traffic.add(car);
     }
+
+    // Traffic also collides with tilemap
+    this.physics.add.collider(this.traffic, this.collisionLayer);
+
+    // Player vs traffic
     this.physics.add.overlap(this.car, this.traffic, () => this.car.body.setVelocity(0));
 
     this.cameras.main.startFollow(this.car, true, 0.1, 0.1);
@@ -104,26 +109,23 @@ class GameScene extends Phaser.Scene {
       const row = [];
       for (let x = 0; x < mapWidth; x++) {
         if (x < 4 || x > 20) {
-          if (y > 120) row.push(3);      // palm
-          else if (y < 40) row.push(2);  // stall
-          else row.push(1);              // building
+          if (y > 120) row.push(3);
+          else if (y < 40) row.push(2);
+          else row.push(1);
         } else if (x === 4 || x === 20) {
-          row.push(4);                    // sidewalk
+          row.push(4);
         } else {
-          row.push(0);                    // road
+          row.push(0);
         }
       }
       mapData.push(row);
     }
 
     const map = this.make.tilemap({ data: mapData, tileWidth: 32, tileHeight: 32 });
-
-    // Create a tileset from generated textures (we use a dummy key)
     const tileset = map.addTilesetImage('tileset', 'tile_road', 32, 32, 0, 0);
-
     const layer = map.createLayer(0, tileset, 0, -200);
 
-    // Manually draw correct tiles on top (visual)
+    // Visual tiles
     for (let y = 0; y < mapHeight; y++) {
       for (let x = 0; x < mapWidth; x++) {
         const t = mapData[y][x];
@@ -136,10 +138,8 @@ class GameScene extends Phaser.Scene {
       }
     }
 
-    // Collision: buildings, stalls, palms, sidewalks are solid
     layer.setCollision([1, 2, 3, 4]);
 
-    // Labels
     this.add.text(400, 40, 'CENTRAL MARKET', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
     this.add.text(400, -600, 'NATIONAL STADIUM', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
     this.add.text(400, -1800, 'LUMLEY BEACH ROAD', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
@@ -174,6 +174,7 @@ class GameScene extends Phaser.Scene {
       if (c.y > this.car.y + 600) {
         c.y = this.car.y - 800 - Math.random()*400;
         c.x = 280 + Math.random()*240;
+        c.body.setVelocityY(60 + Math.random()*40);
       }
     });
 
