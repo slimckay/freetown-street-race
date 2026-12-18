@@ -17,31 +17,33 @@ class MenuScene extends Phaser.Scene {
   constructor() { super('MenuScene'); }
   create() {
     this.cameras.main.setBackgroundColor('#0a0e1a');
-    this.add.text(400, 80, 'FREETOWN STREET RACE', {
-      fontSize: '36px', color: '#ffdd44', fontStyle: 'bold'
+    this.add.text(400, 70, 'FREETOWN STREET RACE', {
+      fontSize: '34px', color: '#ffdd44', fontStyle: 'bold'
     }).setOrigin(0.5);
 
-    this.add.text(400, 140, 'Choose your vehicle', { fontSize: '20px', color: '#aaa' }).setOrigin(0.5);
+    this.add.text(400, 130, 'Choose your vehicle', { fontSize: '18px', color: '#aaa' }).setOrigin(0.5);
 
     const vehicles = [
-      { key: 'sedan', name: 'Red Sedan', color: 0xff3333 },
-      { key: 'taxi', name: 'Yellow Taxi', color: 0xffdd00 },
-      { key: 'sports', name: 'Blue Sports', color: 0x4488ff },
-      { key: 'suv', name: 'Green SUV', color: 0x22aa44 },
-      { key: 'bike', name: 'Motorcycle', color: 0xaaaaaa }
+      { key: 'sedan', name: 'Red Sedan' },
+      { key: 'taxi', name: 'Yellow Taxi' },
+      { key: 'sports', name: 'Blue Sports' },
+      { key: 'suv', name: 'Green SUV' },
+      { key: 'bike', name: 'Motorcycle' }
     ];
 
     vehicles.forEach((v, i) => {
-      const y = 200 + i * 55;
-      const btn = this.add.rectangle(400, y, 280, 46, v.color).setInteractive();
-      this.add.text(400, y, v.name, { fontSize: '18px', color: '#000' }).setOrigin(0.5);
+      const y = 190 + i * 58;
+      const btn = this.add.rectangle(400, y, 260, 48, 0x333333).setInteractive();
+      this.add.text(400, y, v.name, { fontSize: '18px', color: '#fff' }).setOrigin(0.5);
       btn.on('pointerdown', () => {
         selectedVehicle = v.key;
         this.scene.start('GameScene');
       });
+      btn.on('pointerover', () => btn.setFillStyle(0x555555));
+      btn.on('pointerout', () => btn.setFillStyle(0x333333));
     });
 
-    this.add.text(400, 520, 'Collect fuel • Avoid traffic & obstacles\nFuel runs out = lose', {
+    this.add.text(400, 520, 'Collect fuel cans • Avoid traffic & people\nOut of fuel or crash = game over', {
       fontSize: '14px', color: '#888', align: 'center'
     }).setOrigin(0.5);
   }
@@ -50,63 +52,74 @@ class MenuScene extends Phaser.Scene {
 class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
+  preload() {
+    // Load sprites (place these files in the same folder as index.html)
+    this.load.image('sedan', 'assets/sedan.png');
+    this.load.image('taxi', 'assets/taxi.png');
+    this.load.image('sports', 'assets/sports.png');
+    this.load.image('suv', 'assets/suv.png');
+    this.load.image('bike', 'assets/bike.png');
+    this.load.image('truck', 'assets/truck.png');
+    this.load.image('ped', 'assets/ped.png');
+    this.load.image('fuel', 'assets/fuel.png');
+    this.load.image('stall', 'assets/stall.png');
+  }
+
   create() {
     this.cameras.main.setBackgroundColor('#1a2a1a');
     this.paused = false;
     this.gameOver = false;
     this.fuel = 100;
-    this.distance = 0;
 
     this.buildWorld();
 
-    // Player vehicle
-    const colors = { sedan: 0xff3333, taxi: 0xffdd00, sports: 0x4488ff, suv: 0x22aa44, bike: 0xcccccc };
-    this.car = this.add.rectangle(400, 450, selectedVehicle === 'bike' ? 18 : 32, selectedVehicle === 'bike' ? 40 : 56, colors[selectedVehicle] || 0xff3333);
+    // Player
+    this.car = this.add.sprite(400, 450, selectedVehicle).setScale(0.09);
     this.physics.add.existing(this.car);
-    this.car.body.setSize(selectedVehicle === 'bike' ? 16 : 28, selectedVehicle === 'bike' ? 36 : 50);
+    this.car.body.setSize(30, 50);
 
-    // Fuel pickups
+    // Fuel
     this.fuels = this.physics.add.group();
-    for (let i = 0; i < 6; i++) {
-      const f = this.add.rectangle(300 + Math.random()*200, -400 - i*600, 24, 24, 0xff4444);
+    for (let i = 0; i < 7; i++) {
+      const f = this.add.sprite(280 + Math.random()*240, -300 - i*550, 'fuel').setScale(0.06);
       this.physics.add.existing(f);
       this.fuels.add(f);
     }
     this.physics.add.overlap(this.car, this.fuels, (c, f) => {
       f.destroy();
-      this.fuel = Math.min(100, this.fuel + 25);
+      this.fuel = Math.min(100, this.fuel + 30);
     });
 
-    // Two-way traffic
+    // Two-way traffic (mix of cars and trucks)
     this.traffic = this.physics.add.group();
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < 12; i++) {
       const goingDown = i % 2 === 0;
-      const car = this.add.rectangle(
-        goingDown ? 280 + Math.random()*80 : 440 + Math.random()*80,
-        200 - i * 380,
-        30, 50,
-        [0xffff00, 0x4488ff, 0x22aa22, 0xff8800, 0x884422][i % 5]
-      );
+      const key = i % 4 === 0 ? 'truck' : ['taxi','sports','suv','sedan'][i%4];
+      const car = this.add.sprite(
+        goingDown ? 270 + Math.random()*70 : 460 + Math.random()*70,
+        150 - i * 420,
+        key
+      ).setScale(0.07);
       this.physics.add.existing(car);
-      car.body.setVelocityY(goingDown ? 90 : -70);
+      car.body.setVelocityY(goingDown ? 100 : -80);
+      car.setRotation(goingDown ? 0 : Math.PI);
       this.traffic.add(car);
     }
 
     // Pedestrians
     this.peds = this.physics.add.group();
-    for (let i = 0; i < 8; i++) {
-      const p = this.add.rectangle(200 + Math.random()*400, -200 - i*500, 14, 14, 0xffaa88);
+    for (let i = 0; i < 10; i++) {
+      const p = this.add.sprite(190 + Math.random()*420, -100 - i*480, 'ped').setScale(0.05);
       this.physics.add.existing(p);
-      p.body.setVelocityX(Math.random() > 0.5 ? 30 : -30);
+      p.body.setVelocityX(Math.random() > 0.5 ? 25 : -25);
       this.peds.add(p);
     }
 
-    // Collision = lose
     this.physics.add.overlap(this.car, this.traffic, () => this.lose('Hit traffic!'));
     this.physics.add.overlap(this.car, this.peds, () => this.lose('Hit a pedestrian!'));
 
     this.cameras.main.startFollow(this.car, true, 0.08, 0.08);
-    this.cameras.main.setBounds(0, -4500, 800, 7000);
+    this.cameras.main.setBounds(0, -5000, 800, 7500);
 
     this.hud = this.add.text(16, 16, '', { fontSize: '18px', color: '#fff' }).setScrollFactor(0);
     this.cursors = this.input.keyboard.createCursorKeys();
@@ -123,45 +136,42 @@ class GameScene extends Phaser.Scene {
   }
 
   buildWorld() {
-    // Long road with slight curves simulated by sections
-    this.add.rectangle(400, 2000, 500, 8000, 0x2a2a2a);
-    this.add.rectangle(400, 2000, 8, 8000, 0xffee44);
+    this.add.rectangle(400, 2500, 520, 9000, 0x2a2a2a);
+    this.add.rectangle(400, 2500, 8, 9000, 0xffee44);
+    this.add.rectangle(130, 2500, 55, 9000, 0x3a4a3a);
+    this.add.rectangle(670, 2500, 55, 9000, 0x3a4a3a);
 
-    // Sidewalks
-    this.add.rectangle(140, 2000, 50, 8000, 0x3a4a3a);
-    this.add.rectangle(660, 2000, 50, 8000, 0x3a4a3a);
-
-    // Buildings
-    for (let i = 0; i < 40; i++) {
-      const y = 800 - i * 180;
-      this.add.rectangle(70, y, 80, 110, Phaser.Display.Color.RandomRGB(70,160).color);
-      this.add.rectangle(730, y, 80, 110, Phaser.Display.Color.RandomRGB(70,160).color);
+    for (let i = 0; i < 45; i++) {
+      const y = 900 - i * 190;
+      this.add.rectangle(60, y, 85, 120, Phaser.Display.Color.RandomRGB(60,150).color);
+      this.add.rectangle(740, y, 85, 120, Phaser.Display.Color.RandomRGB(60,150).color);
     }
 
-    // Market stalls (early)
-    for (let i = 0; i < 10; i++) {
-      this.add.rectangle(220 + (i%2)*360, 300 - i*90, 36, 28, 0xd4a017);
-    }
-
-    // Stadium
-    this.add.rectangle(400, -900, 300, 140, 0x445566);
-    this.add.text(400, -900, 'NATIONAL STADIUM', { fontSize: '16px', color: '#fff' }).setOrigin(0.5);
-
-    // Bridge
-    this.add.rectangle(400, -2200, 500, 40, 0x666666);
-    this.add.text(400, -2220, 'OVERHEAD BRIDGE', { fontSize: '14px', color: '#fff' }).setOrigin(0.5);
-
-    // Beach / water (Lumley)
-    this.add.rectangle(100, -3200, 180, 800, 0x2288cc);
-    this.add.text(400, -3000, 'LUMLEY BEACH ROAD', { fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3} }).setOrigin(0.5);
-
-    // Palms
+    // Market stalls
     for (let i = 0; i < 8; i++) {
-      this.add.circle(180, -2800 - i*80, 16, 0x22aa44);
-      this.add.circle(620, -2800 - i*80, 16, 0x22aa44);
+      this.add.sprite(210 + (i%2)*380, 250 - i*100, 'stall').setScale(0.07);
     }
 
-    this.add.text(400, 60, 'CENTRAL MARKET', { fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3} }).setOrigin(0.5);
+    this.add.rectangle(400, -1100, 320, 150, 0x445566);
+    this.add.text(400, -1100, 'NATIONAL STADIUM', { fontSize: '16px', color: '#fff' }).setOrigin(0.5);
+
+    this.add.rectangle(400, -2400, 520, 50, 0x555555);
+    this.add.text(400, -2420, 'OVERHEAD BRIDGE', { fontSize: '14px', color: '#fff' }).setOrigin(0.5);
+
+    // Water
+    this.add.rectangle(90, -3600, 160, 900, 0x1a6aaa);
+    this.add.text(400, -3400, 'LUMLEY BEACH ROAD', {
+      fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3}
+    }).setOrigin(0.5);
+
+    for (let i = 0; i < 10; i++) {
+      this.add.circle(170, -3100 - i*90, 15, 0x22aa44);
+      this.add.circle(630, -3100 - i*90, 15, 0x22aa44);
+    }
+
+    this.add.text(400, 50, 'CENTRAL MARKET', {
+      fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3}
+    }).setOrigin(0.5);
   }
 
   lose(reason) {
@@ -169,8 +179,8 @@ class GameScene extends Phaser.Scene {
     this.gameOver = true;
     this.physics.pause();
     this.add.text(400, 300, 'GAME OVER\n' + reason + '\n\nClick to menu', {
-      fontSize: '28px', color: '#fff', align: 'center', backgroundColor: '#000c',
-      padding: { x: 20, y: 16 }
+      fontSize: '26px', color: '#fff', align: 'center', backgroundColor: '#000c',
+      padding: { x: 18, y: 14 }
     }).setOrigin(0.5).setScrollFactor(0).setInteractive()
       .on('pointerdown', () => this.scene.start('MenuScene'));
   }
@@ -186,33 +196,31 @@ class GameScene extends Phaser.Scene {
     if (this.paused || this.gameOver) return;
 
     let vx = 0, vy = 0;
-    const speed = selectedVehicle === 'bike' ? 280 : 240;
+    const speed = selectedVehicle === 'bike' ? 290 : 250;
 
     if (this.cursors.up.isDown || this.keys.W.isDown) vy = -speed;
     if (this.cursors.down.isDown || this.keys.S.isDown) vy = speed * 0.5;
-    if (this.cursors.left.isDown || this.keys.A.isDown) vx = -160;
-    if (this.cursors.right.isDown || this.keys.D.isDown) vx = 160;
+    if (this.cursors.left.isDown || this.keys.A.isDown) vx = -150;
+    if (this.cursors.right.isDown || this.keys.D.isDown) vx = 150;
 
     this.car.body.setVelocity(vx, vy);
     if (vx || vy) this.car.rotation = Math.atan2(vy, vx) + Math.PI/2;
 
-    // Fuel drain
-    if (vy < 0) this.fuel -= 0.04;
+    if (vy < 0) this.fuel -= 0.035;
     if (this.fuel <= 0) this.lose('Out of fuel!');
 
     const dist = Math.max(0, Math.floor((this.startY - this.car.y)/4));
     this.hud.setText(`Fuel: ${Math.floor(this.fuel)}%   Distance: ${dist}m`);
 
-    // Recycle traffic
     this.traffic.getChildren().forEach(c => {
-      if (Math.abs(c.y - this.car.y) > 800) {
-        c.y = this.car.y - 600 - Math.random()*500;
-        c.x = Math.random() > 0.5 ? 280 + Math.random()*80 : 440 + Math.random()*80;
+      if (Math.abs(c.y - this.car.y) > 900) {
+        c.y = this.car.y - 700 - Math.random()*400;
+        c.x = Math.random() > 0.5 ? 270 + Math.random()*70 : 460 + Math.random()*70;
       }
     });
 
-    if (this.car.y < -3800) {
-      this.hud.setText('FINISH! You reached Lumley!');
+    if (this.car.y < -4200) {
+      this.hud.setText('FINISH! Lumley Beach Road');
       this.car.body.setVelocity(0);
       this.gameOver = true;
     }
