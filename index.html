@@ -41,23 +41,29 @@ class MenuScene extends Phaser.Scene {
 class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
+  preload() {
+    // Load the red sedan sprite (place the image in the same folder as index.html)
+    // Download the red car image and save it as 'player-car.png' next to index.html
+    this.load.image('playerCar', 'player-car.png');
+  }
+
   create() {
     this.cameras.main.setBackgroundColor('#1a2a1a');
     this.paused = false;
 
-    // Road (GTA1 style long street)
+    // Road
     this.add.rectangle(400, 2000, 500, 5000, 0x333333);
     this.add.rectangle(400, 2000, 8, 5000, 0xffff00);
-
-    // Sidewalks
     this.add.rectangle(140, 2000, 60, 5000, 0x4a5a4a);
     this.add.rectangle(660, 2000, 60, 5000, 0x4a5a4a);
 
-    // Player car (red)
-    this.car = this.add.rectangle(400, 500, 32, 56, 0xff2222);
+    // Player car sprite (red sedan)
+    this.car = this.add.sprite(400, 500, 'playerCar');
+    this.car.setScale(0.12); // adjust size
     this.physics.add.existing(this.car);
+    this.car.body.setSize(28, 48);
 
-    // Moving traffic
+    // Moving traffic (still rectangles for now)
     this.traffic = this.physics.add.group();
     for (let i = 0; i < 12; i++) {
       const y = 400 - i * 350;
@@ -96,7 +102,6 @@ class GameScene extends Phaser.Scene {
 
     this.startY = this.car.y;
 
-    // Pause overlay
     this.pauseText = this.add.text(400, 300, 'PAUSED\n\nPress P or ESC to resume', {
       fontSize: '32px', color: '#fff', align: 'center', backgroundColor: '#000c',
       padding: { x: 30, y: 20 }
@@ -109,11 +114,7 @@ class GameScene extends Phaser.Scene {
   togglePause() {
     this.paused = !this.paused;
     this.pauseText.setVisible(this.paused);
-    if (this.paused) {
-      this.physics.pause();
-    } else {
-      this.physics.resume();
-    }
+    this.paused ? this.physics.pause() : this.physics.resume();
   }
 
   update() {
@@ -129,13 +130,17 @@ class GameScene extends Phaser.Scene {
 
     this.car.body.setVelocity(vx, vy);
 
+    // Rotate car based on direction (GTA1 feel)
+    if (vx !== 0 || vy !== 0) {
+      this.car.rotation = Math.atan2(vy, vx) + Math.PI / 2;
+    }
+
     if (this.car.x < 180) this.car.x = 180;
     if (this.car.x > 620) this.car.x = 620;
 
     const dist = Math.max(0, Math.floor((this.startY - this.car.y) / 3));
     this.hud.setText(`Distance: ${dist}m   |   P/ESC = Pause`);
 
-    // Recycle traffic
     this.traffic.getChildren().forEach(c => {
       if (c.y > this.car.y + 600) {
         c.y = this.car.y - 800 - Math.random() * 400;
