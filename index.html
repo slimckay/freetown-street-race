@@ -51,56 +51,34 @@ class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
   preload() {
-    this.createSprites();
+    // Try to load fancy sprites from assets folder
+    this.load.image('sedan', 'assets/sedan.png');
+    this.load.image('taxi', 'assets/taxi.png');
+    this.load.image('sports', 'assets/sports.png');
+    this.load.image('suv', 'assets/suv.png');
+    this.load.image('bike', 'assets/bike.png');
+    this.load.image('truck', 'assets/truck.png');
+    this.load.image('ped', 'assets/ped.png');
+    this.load.image('fuel', 'assets/fuel.png');
+    this.load.image('stall', 'assets/stall.png');
+
+    this.load.on('loaderror', () => {
+      // Fallback: generate simple sprites if files are missing
+      this.createFallbackSprites();
+    });
   }
 
-  createSprites() {
+  createFallbackSprites() {
     const g = this.make.graphics({ x: 0, y: 0, add: false });
-
-    // Sedan
-    g.fillStyle(0xff3333); g.fillRoundedRect(10, 8, 44, 80, 8);
-    g.fillStyle(0x222222); g.fillRect(16, 18, 32, 20); g.fillRect(16, 52, 32, 18);
-    g.generateTexture('sedan', 64, 96); g.clear();
-
-    // Taxi
-    g.fillStyle(0xffdd00); g.fillRoundedRect(10, 8, 44, 80, 8);
-    g.fillStyle(0x222222); g.fillRect(16, 18, 32, 20); g.fillRect(16, 52, 32, 18);
-    g.generateTexture('taxi', 64, 96); g.clear();
-
-    // Sports
-    g.fillStyle(0x4488ff); g.fillRoundedRect(8, 6, 48, 84, 10);
-    g.fillStyle(0x111111); g.fillRect(14, 16, 36, 22); g.fillRect(14, 50, 36, 20);
-    g.generateTexture('sports', 64, 96); g.clear();
-
-    // SUV
-    g.fillStyle(0x22aa44); g.fillRoundedRect(6, 4, 52, 88, 6);
-    g.fillStyle(0x111111); g.fillRect(12, 14, 40, 24); g.fillRect(12, 50, 40, 22);
-    g.generateTexture('suv', 64, 96); g.clear();
-
-    // Bike
-    g.fillStyle(0xcccccc); g.fillRect(26, 10, 12, 70);
-    g.fillStyle(0x333333); g.fillCircle(32, 20, 10); g.fillCircle(32, 70, 10);
-    g.generateTexture('bike', 64, 96); g.clear();
-
-    // Truck
-    g.fillStyle(0x884422); g.fillRect(8, 10, 48, 70);
-    g.fillStyle(0x222222); g.fillRect(12, 16, 40, 22);
-    g.generateTexture('truck', 64, 96); g.clear();
-
-    // Pedestrian
-    g.fillStyle(0xffaa88); g.fillCircle(16, 12, 8);
-    g.fillStyle(0x3366cc); g.fillRect(10, 20, 12, 20);
-    g.generateTexture('ped', 32, 48); g.clear();
-
-    // Fuel
-    g.fillStyle(0xff2222); g.fillRoundedRect(8, 8, 48, 48, 6);
-    g.fillStyle(0xffffff); g.fillRect(20, 18, 24, 8);
-    g.generateTexture('fuel', 64, 64); g.clear();
-
-    // Stall
-    g.fillStyle(0xd4a017); g.fillRect(4, 10, 56, 40);
-    g.fillStyle(0x8b4513); g.fillRect(0, 0, 64, 12);
-    g.generateTexture('stall', 64, 64);
+    g.fillStyle(0xff3333); g.fillRoundedRect(10, 8, 44, 80, 8); g.generateTexture('sedan', 64, 96); g.clear();
+    g.fillStyle(0xffdd00); g.fillRoundedRect(10, 8, 44, 80, 8); g.generateTexture('taxi', 64, 96); g.clear();
+    g.fillStyle(0x4488ff); g.fillRoundedRect(8, 6, 48, 84, 10); g.generateTexture('sports', 64, 96); g.clear();
+    g.fillStyle(0x22aa44); g.fillRoundedRect(6, 4, 52, 88, 6); g.generateTexture('suv', 64, 96); g.clear();
+    g.fillStyle(0xcccccc); g.fillRect(26, 10, 12, 70); g.generateTexture('bike', 64, 96); g.clear();
+    g.fillStyle(0x884422); g.fillRect(8, 10, 48, 70); g.generateTexture('truck', 64, 96); g.clear();
+    g.fillStyle(0xffaa88); g.fillCircle(16, 12, 8); g.generateTexture('ped', 32, 48); g.clear();
+    g.fillStyle(0xff2222); g.fillRoundedRect(8, 8, 48, 48, 6); g.generateTexture('fuel', 64, 64); g.clear();
+    g.fillStyle(0xd4a017); g.fillRect(4, 10, 56, 40); g.generateTexture('stall', 64, 64);
   }
 
   create() {
@@ -111,24 +89,20 @@ class GameScene extends Phaser.Scene {
 
     this.buildWorld();
 
-    // Player
-    this.car = this.add.sprite(400, 450, selectedVehicle).setScale(0.7);
+    this.car = this.add.sprite(400, 450, selectedVehicle).setScale(0.12);
     this.physics.add.existing(this.car);
-    this.car.body.setSize(36, 60);
+    this.car.body.setSize(30, 50);
 
-    // Groups
     this.fuels = this.physics.add.group();
     this.traffic = this.physics.add.group();
     this.peds = this.physics.add.group();
     this.obstacles = this.physics.add.staticGroup();
 
-    // Fuel
     for (let i = 0; i < 7; i++) {
       const f = this.fuels.create(280 + Math.random()*240, -300 - i*550, 'fuel');
-      f.setScale(0.5);
+      f.setScale(0.08);
     }
 
-    // Traffic
     for (let i = 0; i < 12; i++) {
       const goingDown = i % 2 === 0;
       const key = i % 4 === 0 ? 'truck' : ['taxi','sports','suv','sedan'][i % 4];
@@ -137,26 +111,23 @@ class GameScene extends Phaser.Scene {
         150 - i * 420,
         key
       );
-      car.setScale(0.55);
+      car.setScale(0.1);
       car.body.setVelocityY(goingDown ? 110 : -85);
       car.setRotation(goingDown ? 0 : Math.PI);
     }
 
-    // Pedestrians
     for (let i = 0; i < 10; i++) {
       const p = this.peds.create(190 + Math.random()*420, -100 - i*480, 'ped');
-      p.setScale(0.6);
+      p.setScale(0.08);
       p.body.setVelocityX(Math.random() > 0.5 ? 30 : -30);
     }
 
-    // Stalls
     for (let i = 0; i < 8; i++) {
       const stall = this.obstacles.create(210 + (i%2)*380, 250 - i*100, 'stall');
-      stall.setScale(0.6);
+      stall.setScale(0.1);
       stall.refreshBody();
     }
 
-    // Collisions
     this.physics.add.overlap(this.car, this.fuels, (car, fuel) => {
       fuel.destroy();
       this.fuel = Math.min(100, this.fuel + 30);
