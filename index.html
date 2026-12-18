@@ -6,16 +6,111 @@
   <title>Freetown Street Race</title>
   <style>
     body { margin: 0; background: #0a0e1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
-    canvas { border-radius: 8px; }
   </style>
 </head>
 <body>
-  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
-  <script src="src/config.js"></script>
-  <script src="src/scenes/BootScene.js"></script>
-  <script src="src/scenes/GameScene.js"></script>
-  <script>
-    const game = new Phaser.Game(config);
-  </script>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+<script>
+class GameScene extends Phaser.Scene {
+  constructor() {
+    super('GameScene');
+  }
+
+  create() {
+    this.cameras.main.setBackgroundColor('#1e3a2e');
+
+    // Long road
+    this.add.rectangle(400, 1500, 420, 4000, 0x2a2a2a);
+    this.add.rectangle(400, 1500, 6, 4000, 0xffdd44);
+
+    // Player car
+    this.car = this.add.rectangle(400, 520, 36, 64, 0xff3333);
+    this.physics.add.existing(this.car);
+    this.car.body.setCollideWorldBounds(false);
+
+    // Landmarks
+    const landmarks = [
+      { y: 200, text: 'Central Market' },
+      { y: -800, text: 'National Stadium' },
+      { y: -1800, text: 'Lumley Beach Road' }
+    ];
+    landmarks.forEach(l => {
+      this.add.text(400, l.y, l.text, {
+        fontSize: '22px',
+        color: '#ffffff',
+        backgroundColor: '#000000cc',
+        padding: { x: 10, y: 6 }
+      }).setOrigin(0.5);
+    });
+
+    // Obstacles
+    this.obstacles = this.physics.add.group();
+    for (let i = 0; i < 20; i++) {
+      const y = 300 - i * 200;
+      const x = 250 + Math.random() * 300;
+      const color = Math.random() > 0.5 ? 0xd4a017 : 0x666666;
+      const obs = this.add.rectangle(x, y, 48, 48, color);
+      this.physics.add.existing(obs);
+      this.obstacles.add(obs);
+    }
+
+    this.physics.add.overlap(this.car, this.obstacles, () => {
+      this.car.body.setVelocity(0);
+    });
+
+    // Camera
+    this.cameras.main.startFollow(this.car, true, 0.1, 0.1);
+    this.cameras.main.setBounds(0, -2500, 800, 4000);
+
+    // HUD
+    this.hud = this.add.text(20, 20, 'Distance: 0m', {
+      fontSize: '20px', color: '#ffffff'
+    }).setScrollFactor(0);
+
+    this.cursors = this.input.keyboard.createCursorKeys();
+    this.keys = this.input.keyboard.addKeys('W,A,S,D');
+
+    this.startY = this.car.y;
+  }
+
+  update() {
+    const speed = 280;
+    let vx = 0, vy = 0;
+
+    if (this.cursors.up.isDown || this.keys.W.isDown) vy = -speed;
+    if (this.cursors.down.isDown || this.keys.S.isDown) vy = speed * 0.5;
+    if (this.cursors.left.isDown || this.keys.A.isDown) vx = -200;
+    if (this.cursors.right.isDown || this.keys.D.isDown) vx = 200;
+
+    this.car.body.setVelocity(vx, vy);
+
+    // Keep on road
+    if (this.car.x < 220) this.car.x = 220;
+    if (this.car.x > 580) this.car.x = 580;
+
+    const dist = Math.max(0, Math.floor((this.startY - this.car.y) / 3));
+    this.hud.setText(`Distance: ${dist}m`);
+
+    if (this.car.y < -2000) {
+      this.hud.setText('FINISH! You reached Lumley Beach Road');
+      this.car.body.setVelocity(0);
+    }
+  }
+}
+
+const config = {
+  type: Phaser.AUTO,
+  width: 800,
+  height: 600,
+  backgroundColor: '#1a2a1a',
+  physics: {
+    default: 'arcade',
+    arcade: { gravity: { y: 0 }, debug: false }
+  },
+  scene: [GameScene]
+};
+
+new Phaser.Game(config);
+</script>
 </body>
 </html>
