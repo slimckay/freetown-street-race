@@ -43,7 +43,7 @@ class MenuScene extends Phaser.Scene {
       btn.on('pointerout', () => btn.setFillStyle(0x333333));
     });
 
-    this.add.text(400, 520, 'Collect fuel cans • Avoid traffic & people\nOut of fuel or crash = game over', {
+    this.add.text(400, 520, 'Collect fuel • Avoid traffic, people & stalls\nCrash or out of fuel = game over', {
       fontSize: '14px', color: '#888', align: 'center'
     }).setOrigin(0.5);
   }
@@ -53,7 +53,6 @@ class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
   preload() {
-    // Load sprites (place these files in the same folder as index.html)
     this.load.image('sedan', 'assets/sedan.png');
     this.load.image('taxi', 'assets/taxi.png');
     this.load.image('sports', 'assets/sports.png');
@@ -76,47 +75,73 @@ class GameScene extends Phaser.Scene {
     // Player
     this.car = this.add.sprite(400, 450, selectedVehicle).setScale(0.09);
     this.physics.add.existing(this.car);
-    this.car.body.setSize(30, 50);
+    this.car.body.setSize(28, 48);
+    this.car.body.setCollideWorldBounds(false);
 
-    // Fuel
+    // === COLLISION GROUPS ===
     this.fuels = this.physics.add.group();
-    for (let i = 0; i < 7; i++) {
-      const f = this.add.sprite(280 + Math.random()*240, -300 - i*550, 'fuel').setScale(0.06);
-      this.physics.add.existing(f);
-      this.fuels.add(f);
-    }
-    this.physics.add.overlap(this.car, this.fuels, (c, f) => {
-      f.destroy();
-      this.fuel = Math.min(100, this.fuel + 30);
-    });
-
-    // Two-way traffic (mix of cars and trucks)
     this.traffic = this.physics.add.group();
+    this.peds = this.physics.add.group();
+    this.obstacles = this.physics.add.staticGroup(); // stalls, etc.
+
+    // Fuel pickups
+    for (let i = 0; i < 7; i++) {
+      const f = this.fuels.create(280 + Math.random()*240, -300 - i*550, 'fuel');
+      f.setScale(0.06);
+      f.body.setSize(20, 20);
+    }
+
+    // Two-way traffic
     for (let i = 0; i < 12; i++) {
       const goingDown = i % 2 === 0;
-      const key = i % 4 === 0 ? 'truck' : ['taxi','sports','suv','sedan'][i%4];
-      const car = this.add.sprite(
+      const key = i % 4 === 0 ? 'truck' : ['taxi','sports','suv','sedan'][i % 4];
+      const car = this.traffic.create(
         goingDown ? 270 + Math.random()*70 : 460 + Math.random()*70,
         150 - i * 420,
         key
-      ).setScale(0.07);
-      this.physics.add.existing(car);
-      car.body.setVelocityY(goingDown ? 100 : -80);
+      );
+      car.setScale(0.07);
+      car.body.setSize(26, 44);
+      car.body.setVelocityY(goingDown ? 110 : -85);
       car.setRotation(goingDown ? 0 : Math.PI);
-      this.traffic.add(car);
     }
 
     // Pedestrians
-    this.peds = this.physics.add.group();
     for (let i = 0; i < 10; i++) {
-      const p = this.add.sprite(190 + Math.random()*420, -100 - i*480, 'ped').setScale(0.05);
-      this.physics.add.existing(p);
-      p.body.setVelocityX(Math.random() > 0.5 ? 25 : -25);
-      this.peds.add(p);
+      const p = this.peds.create(190 + Math.random()*420, -100 - i*480, 'ped');
+      p.setScale(0.05);
+      p.body.setSize(16, 16);
+      p.body.setVelocityX(Math.random() > 0.5 ? 30 : -30);
     }
 
-    this.physics.add.overlap(this.car, this.traffic, () => this.lose('Hit traffic!'));
-    this.physics.add.overlap(this.car, this.peds, () => this.lose('Hit a pedestrian!'));
+    // Market stalls as static obstacles
+    for (let i = 0; i < 8; i++) {
+      const stall = this.obstacles.create(210 + (i%2)*380, 250 - i*100, 'stall');
+      stall.setScale(0.07);
+      stall.refreshBody();
+    }
+
+    // === COLLISION LOGIC ===
+    // Fuel collection (overlap)
+    this.physics.add.overlap(this.car, this.fuels, (car, fuel) => {
+      fuel.destroy();
+      this.fuel = Math.min(100, this.fuel + 30);
+    });
+
+    // Crash with traffic (collider + lose)
+    this.physics.add.collider(this.car, this.traffic, () => {
+      this.lose('Hit traffic!');
+    });
+
+    // Crash with pedestrians
+    this.physics.add.collider(this.car, this.peds, () => {
+      this.lose('Hit a pedestrian!');
+    });
+
+    // Crash with stalls / static obstacles
+    this.physics.add.collider(this.car, this.obstacles, () => {
+      this.lose('Hit an obstacle!');
+    });
 
     this.cameras.main.startFollow(this.car, true, 0.08, 0.08);
     this.cameras.main.setBounds(0, -5000, 800, 7500);
@@ -147,18 +172,12 @@ class GameScene extends Phaser.Scene {
       this.add.rectangle(740, y, 85, 120, Phaser.Display.Color.RandomRGB(60,150).color);
     }
 
-    // Market stalls
-    for (let i = 0; i < 8; i++) {
-      this.add.sprite(210 + (i%2)*380, 250 - i*100, 'stall').setScale(0.07);
-    }
-
     this.add.rectangle(400, -1100, 320, 150, 0x445566);
     this.add.text(400, -1100, 'NATIONAL STADIUM', { fontSize: '16px', color: '#fff' }).setOrigin(0.5);
 
     this.add.rectangle(400, -2400, 520, 50, 0x555555);
     this.add.text(400, -2420, 'OVERHEAD BRIDGE', { fontSize: '14px', color: '#fff' }).setOrigin(0.5);
 
-    // Water
     this.add.rectangle(90, -3600, 160, 900, 0x1a6aaa);
     this.add.text(400, -3400, 'LUMLEY BEACH ROAD', {
       fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3}
@@ -178,6 +197,7 @@ class GameScene extends Phaser.Scene {
     if (this.gameOver) return;
     this.gameOver = true;
     this.physics.pause();
+    this.car.body.setVelocity(0);
     this.add.text(400, 300, 'GAME OVER\n' + reason + '\n\nClick to menu', {
       fontSize: '26px', color: '#fff', align: 'center', backgroundColor: '#000c',
       padding: { x: 18, y: 14 }
@@ -212,6 +232,7 @@ class GameScene extends Phaser.Scene {
     const dist = Math.max(0, Math.floor((this.startY - this.car.y)/4));
     this.hud.setText(`Fuel: ${Math.floor(this.fuel)}%   Distance: ${dist}m`);
 
+    // Recycle traffic
     this.traffic.getChildren().forEach(c => {
       if (Math.abs(c.y - this.car.y) > 900) {
         c.y = this.car.y - 700 - Math.random()*400;
