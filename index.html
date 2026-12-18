@@ -1,200 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Freetown Street Race - Prototype</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: #0a0e1a;
-    color: white;
-    font-family: system-ui, sans-serif;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-height: 100vh;
-    padding: 12px;
-  }
-  h1 { font-size: 1.4em; margin-bottom: 4px; }
-  .info { font-size: 0.85em; opacity: 0.7; margin-bottom: 10px; text-align: center; }
-  canvas {
-    border: 3px solid #2a3a5a;
-    border-radius: 12px;
-    background: #1a2a1a;
-    max-width: 100%;
-    touch-action: none;
-  }
-  .controls { margin-top: 12px; font-size: 0.9em; opacity: 0.8; }
-  button {
-    margin-top: 10px;
-    padding: 10px 20px;
-    background: #ff6b6b;
-    border: none;
-    border-radius: 8px;
-    color: white;
-    font-weight: bold;
-    cursor: pointer;
-  }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Freetown Street Race</title>
+  <style>
+    body { margin: 0; background: #0a0e1a; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    canvas { border-radius: 8px; }
+  </style>
 </head>
 <body>
-<h1>🏁 Freetown Street Race</h1>
-<p class="info">Central Market → National Stadium → Lumley Beach Road<br>Prototype v1</p>
-<canvas id="game" width="800" height="500"></canvas>
-<p class="controls">Arrow keys or WASD to drive &nbsp;|&nbsp; Avoid obstacles &nbsp;|&nbsp; Reach the finish</p>
-<button onclick="reset()">Restart</button>
-
-<script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-
-let car = { x: 400, y: 380, angle: -Math.PI/2, speed: 0, maxSpeed: 4.2, turnSpeed: 0.06 };
-let keys = {};
-let obstacles = [];
-let landmarks = [];
-let distance = 0;
-let finished = false;
-let startTime = Date.now();
-
-function init() {
-  obstacles = [];
-  landmarks = [];
-  finished = false;
-  distance = 0;
-  car.x = 400; car.y = 380; car.angle = -Math.PI/2; car.speed = 0;
-  startTime = Date.now();
-
-  for (let i = 0; i < 40; i++) {
-    obstacles.push({
-      x: 180 + Math.random() * 440,
-      y: -200 - i * 180,
-      type: Math.random() > 0.6 ? 'stall' : 'car'
-    });
-  }
-
-  landmarks.push(
-    { x: 250, y: -600, label: "Central Market" },
-    { x: 550, y: -1600, label: "National Stadium" },
-    { x: 300, y: -2800, label: "Youyi Area" },
-    { x: 500, y: -4000, label: "Lumley Beach Road" }
-  );
-}
-
-function drawRoad() {
-  ctx.fillStyle = '#1e3a2e';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = '#2a2a2a';
-  ctx.fillRect(160, 0, 480, canvas.height);
-  ctx.strokeStyle = '#ffdd44';
-  ctx.setLineDash([20, 20]);
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(400, 0);
-  ctx.lineTo(400, canvas.height);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle = '#3a4a3a';
-  ctx.fillRect(120, 0, 40, canvas.height);
-  ctx.fillRect(640, 0, 40, canvas.height);
-}
-
-function drawCar() {
-  ctx.save();
-  ctx.translate(car.x, car.y);
-  ctx.rotate(car.angle);
-  ctx.fillStyle = '#ff4444';
-  ctx.fillRect(-18, -10, 36, 20);
-  ctx.fillStyle = '#222';
-  ctx.fillRect(-12, -14, 10, 8);
-  ctx.fillRect(2, -14, 10, 8);
-  ctx.restore();
-}
-
-function update() {
-  if (finished) return;
-  if (keys['ArrowUp'] || keys['w'] || keys['W']) car.speed = Math.min(car.speed + 0.15, car.maxSpeed);
-  else if (keys['ArrowDown'] || keys['s'] || keys['S']) car.speed = Math.max(car.speed - 0.2, -1.5);
-  else car.speed *= 0.96;
-  if (keys['ArrowLeft'] || keys['a'] || keys['A']) car.angle -= car.turnSpeed * (car.speed > 0.5 ? 1 : 0.4);
-  if (keys['ArrowRight'] || keys['d'] || keys['D']) car.angle += car.turnSpeed * (car.speed > 0.5 ? 1 : 0.4);
-  car.x += Math.cos(car.angle) * car.speed;
-  car.y += Math.sin(car.angle) * car.speed;
-  car.x = Math.max(180, Math.min(620, car.x));
-  distance = Math.max(0, 400 - car.y);
-  if (car.y < -4200) finished = true;
-  obstacles.forEach(o => {
-    const screenY = o.y - car.y + 250;
-    if (Math.abs(car.x - o.x) < 30 && Math.abs(250 - screenY) < 30) car.speed *= 0.3;
-  });
-}
-
-function draw() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  drawRoad();
-  obstacles.forEach(o => {
-    const screenY = o.y - car.y + 250;
-    if (screenY > -50 && screenY < canvas.height + 50) {
-      ctx.fillStyle = o.type === 'stall' ? '#d4a017' : '#555';
-      ctx.fillRect(o.x - 15, screenY - 15, 30, 30);
-    }
-  });
-  landmarks.forEach(l => {
-    const screenY = l.y - car.y + 250;
-    if (screenY > 0 && screenY < canvas.height) {
-      ctx.fillStyle = 'rgba(255,255,255,0.9)';
-      ctx.font = 'bold 16px system-ui';
-      ctx.textAlign = 'center';
-      ctx.fillText(l.label, l.x, screenY);
-    }
-  });
-  drawCar();
-  ctx.fillStyle = 'white';
-  ctx.font = '18px system-ui';
-  ctx.textAlign = 'left';
-  ctx.fillText(`Distance: ${Math.floor(distance)}m`, 20, 30);
-  ctx.fillText(`Time: ${((Date.now() - startTime)/1000).toFixed(1)}s`, 20, 55);
-  if (finished) {
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#ffd93d';
-    ctx.font = 'bold 36px system-ui';
-    ctx.textAlign = 'center';
-    ctx.fillText('FINISH!', canvas.width/2, canvas.height/2 - 20);
-    ctx.font = '20px system-ui';
-    ctx.fillText('You reached Lumley Beach Road', canvas.width/2, canvas.height/2 + 20);
-  }
-}
-
-function loop() {
-  update();
-  draw();
-  requestAnimationFrame(loop);
-}
-
-function reset() { init(); }
-
-window.addEventListener('keydown', e => keys[e.key] = true);
-window.addEventListener('keyup', e => keys[e.key] = false);
-
-let touchStart = null;
-canvas.addEventListener('touchstart', e => {
-  touchStart = e.touches[0];
-  keys['ArrowUp'] = true;
-});
-canvas.addEventListener('touchmove', e => {
-  if (!touchStart) return;
-  const dx = e.touches[0].clientX - touchStart.clientX;
-  keys['ArrowLeft'] = dx < -30;
-  keys['ArrowRight'] = dx > 30;
-});
-canvas.addEventListener('touchend', () => {
-  keys['ArrowUp'] = keys['ArrowLeft'] = keys['ArrowRight'] = false;
-  touchStart = null;
-});
-
-init();
-loop();
-</script>
+  <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
+  <script src="src/config.js"></script>
+  <script src="src/scenes/BootScene.js"></script>
+  <script src="src/scenes/GameScene.js"></script>
+  <script>
+    const game = new Phaser.Game(config);
+  </script>
 </body>
 </html>

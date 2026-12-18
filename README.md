@@ -1,19 +1,30 @@
-# Freetown Street Race - Prototype
+# Freetown Street Race
 
-Top-down browser prototype of a street race from Central Market / National Stadium area to Lumley Beach Road.
+Proper Phaser 3 prototype.
 
-## How to play
-Open `index.html` in a browser.
+## How to run
+1. Clone the repo.
+2. Open the folder in VS Code.
+3. Use Live Server extension, or run:
+   ```bash
+   npx serve .
+   ```
+4. Open the local URL in your browser.
 
-- Arrow keys or WASD to drive
-- Avoid yellow stalls and grey cars
-- Reach the finish (Lumley Beach Road)
+## Controls
+- Arrow keys or WASD
 
-## Status
-Very early prototype. Art and map will be improved later.
+## Structure
+- `index.html` — entry
+- `src/config.js` — Phaser config
+- `src/scenes/BootScene.js`
+- `src/scenes/GameScene.js`
 
-## Next steps
-- Better tilemap based on real streets
-- Proper pixel art
+## Route
+Central Market → National Stadium → Lumley Beach Road
+
+## Next
+- Better graphics / tilemap
+- Real street layout
 - Story mode
-- Local multiplayer
+- Multiplayer
