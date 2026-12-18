@@ -41,53 +41,32 @@ class GameScene extends Phaser.Scene {
 
   preload() {
     this.load.image('playerCar', 'player-car.png');
-    // Generate simple tiles
     this.createTiles();
   }
 
   createTiles() {
     const g = this.make.graphics({ x: 0, y: 0, add: false });
 
-    // Road tile
-    g.fillStyle(0x2c2c2c);
-    g.fillRect(0, 0, 32, 32);
-    g.generateTexture('tile_road', 32, 32);
-    g.clear();
-
-    // Building tile
-    g.fillStyle(0x8b5a2b);
-    g.fillRect(0, 0, 32, 32);
-    g.generateTexture('tile_building', 32, 32);
-    g.clear();
-
-    // Sidewalk
-    g.fillStyle(0x3d4d3d);
-    g.fillRect(0, 0, 32, 32);
-    g.generateTexture('tile_sidewalk', 32, 32);
-    g.clear();
-
-    // Market stall
-    g.fillStyle(0xd4a017);
-    g.fillRect(0, 0, 32, 32);
-    g.generateTexture('tile_stall', 32, 32);
-    g.clear();
-
-    // Palm / grass
-    g.fillStyle(0x228822);
-    g.fillRect(0, 0, 32, 32);
-    g.generateTexture('tile_palm', 32, 32);
+    g.fillStyle(0x2c2c2c); g.fillRect(0,0,32,32); g.generateTexture('tile_road',32,32); g.clear();
+    g.fillStyle(0x8b5a2b); g.fillRect(0,0,32,32); g.generateTexture('tile_building',32,32); g.clear();
+    g.fillStyle(0x3d4d3d); g.fillRect(0,0,32,32); g.generateTexture('tile_sidewalk',32,32); g.clear();
+    g.fillStyle(0xd4a017); g.fillRect(0,0,32,32); g.generateTexture('tile_stall',32,32); g.clear();
+    g.fillStyle(0x228822); g.fillRect(0,0,32,32); g.generateTexture('tile_palm',32,32);
   }
 
   create() {
     this.cameras.main.setBackgroundColor('#1a2a1a');
     this.paused = false;
 
-    this.buildTilemap();
+    this.collisionLayer = this.buildTilemap();
 
     // Player
     this.car = this.add.sprite(400, 500, 'playerCar').setScale(0.1);
     this.physics.add.existing(this.car);
-    this.car.body.setSize(24, 40);
+    this.car.body.setSize(22, 38);
+
+    // Collision with tilemap layer
+    this.physics.add.collider(this.car, this.collisionLayer);
 
     // Traffic
     this.traffic = this.physics.add.group();
@@ -117,7 +96,6 @@ class GameScene extends Phaser.Scene {
   }
 
   buildTilemap() {
-    // Simple tilemap using images
     const mapWidth = 25;
     const mapHeight = 180;
     const mapData = [];
@@ -126,39 +104,47 @@ class GameScene extends Phaser.Scene {
       const row = [];
       for (let x = 0; x < mapWidth; x++) {
         if (x < 4 || x > 20) {
-          // Buildings / palms depending on zone
-          if (y > 120) row.push(3); // palm near Lumley
-          else if (y < 40) row.push(2); // stalls in market
-          else row.push(1); // buildings
+          if (y > 120) row.push(3);      // palm
+          else if (y < 40) row.push(2);  // stall
+          else row.push(1);              // building
         } else if (x === 4 || x === 20) {
-          row.push(4); // sidewalk
+          row.push(4);                    // sidewalk
         } else {
-          row.push(0); // road
+          row.push(0);                    // road
         }
       }
       mapData.push(row);
     }
 
     const map = this.make.tilemap({ data: mapData, tileWidth: 32, tileHeight: 32 });
-    const tileset = map.addTilesetImage('tiles', null, 32, 32, 0, 0);
 
-    // Manually place tiles since we generated textures
+    // Create a tileset from generated textures (we use a dummy key)
+    const tileset = map.addTilesetImage('tileset', 'tile_road', 32, 32, 0, 0);
+
+    const layer = map.createLayer(0, tileset, 0, -200);
+
+    // Manually draw correct tiles on top (visual)
     for (let y = 0; y < mapHeight; y++) {
       for (let x = 0; x < mapWidth; x++) {
-        const tile = mapData[y][x];
+        const t = mapData[y][x];
         let key = 'tile_road';
-        if (tile === 1) key = 'tile_building';
-        if (tile === 2) key = 'tile_stall';
-        if (tile === 3) key = 'tile_palm';
-        if (tile === 4) key = 'tile_sidewalk';
+        if (t === 1) key = 'tile_building';
+        if (t === 2) key = 'tile_stall';
+        if (t === 3) key = 'tile_palm';
+        if (t === 4) key = 'tile_sidewalk';
         this.add.image(x * 32 + 16, y * 32 - 200, key);
       }
     }
 
+    // Collision: buildings, stalls, palms, sidewalks are solid
+    layer.setCollision([1, 2, 3, 4]);
+
     // Labels
-    this.add.text(400, 40, 'CENTRAL MARKET', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding: {x:8,y:4} }).setOrigin(0.5);
-    this.add.text(400, -600, 'NATIONAL STADIUM', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding: {x:8,y:4} }).setOrigin(0.5);
-    this.add.text(400, -1800, 'LUMLEY BEACH ROAD', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding: {x:8,y:4} }).setOrigin(0.5);
+    this.add.text(400, 40, 'CENTRAL MARKET', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
+    this.add.text(400, -600, 'NATIONAL STADIUM', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
+    this.add.text(400, -1800, 'LUMLEY BEACH ROAD', { fontSize: '20px', color: '#fff', backgroundColor: '#000a', padding:{x:8,y:4} }).setOrigin(0.5);
+
+    return layer;
   }
 
   togglePause() {
@@ -171,18 +157,15 @@ class GameScene extends Phaser.Scene {
     if (this.paused) return;
 
     let vx = 0, vy = 0;
-    const speed = 240;
+    const speed = 230;
 
     if (this.cursors.up.isDown || this.keys.W.isDown) vy = -speed;
     if (this.cursors.down.isDown || this.keys.S.isDown) vy = speed * 0.5;
-    if (this.cursors.left.isDown || this.keys.A.isDown) vx = -160;
-    if (this.cursors.right.isDown || this.keys.D.isDown) vx = 160;
+    if (this.cursors.left.isDown || this.keys.A.isDown) vx = -150;
+    if (this.cursors.right.isDown || this.keys.D.isDown) vx = 150;
 
     this.car.body.setVelocity(vx, vy);
     if (vx || vy) this.car.rotation = Math.atan2(vy, vx) + Math.PI/2;
-
-    if (this.car.x < 180) this.car.x = 180;
-    if (this.car.x > 620) this.car.x = 620;
 
     const dist = Math.max(0, Math.floor((this.startY - this.car.y)/3));
     this.hud.setText(`Distance: ${dist}m  |  P/ESC Pause`);
