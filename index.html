@@ -51,19 +51,18 @@ class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
   preload() {
-    // Try to load fancy sprites from assets folder
-    this.load.image('sedan', 'assets/sedan.png');
-    this.load.image('taxi', 'assets/taxi.png');
-    this.load.image('sports', 'assets/sports.png');
-    this.load.image('suv', 'assets/suv.png');
-    this.load.image('bike', 'assets/bike.png');
-    this.load.image('truck', 'assets/truck.png');
-    this.load.image('ped', 'assets/ped.png');
-    this.load.image('fuel', 'assets/fuel.png');
-    this.load.image('stall', 'assets/stall.png');
+    // Load JPG sprites from assets folder
+    this.load.image('sedan', 'assets/sedan.jpg');
+    this.load.image('taxi', 'assets/taxi.jpg');
+    this.load.image('sports', 'assets/sports.jpg');
+    this.load.image('suv', 'assets/suv.jpg');
+    this.load.image('bike', 'assets/bike.jpg');
+    this.load.image('truck', 'assets/truck.jpg');
+    this.load.image('ped', 'assets/ped.jpg');
+    this.load.image('fuel', 'assets/fuel.jpg');
+    this.load.image('stall', 'assets/stall.jpg');
 
     this.load.on('loaderror', () => {
-      // Fallback: generate simple sprites if files are missing
       this.createFallbackSprites();
     });
   }
