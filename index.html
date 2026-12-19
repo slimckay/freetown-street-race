@@ -12,16 +12,22 @@
 <script src="https://cdn.jsdelivr.net/npm/phaser@3.80.1/dist/phaser.min.js"></script>
 <script>
 let selectedVehicle = 'sedan';
+let trackData = null;
 
 class MenuScene extends Phaser.Scene {
   constructor() { super('MenuScene'); }
+  preload() {
+    this.load.json('track', 'assets/freetown-track.json');
+  }
   create() {
+    trackData = this.cache.json.get('track');
+
     this.cameras.main.setBackgroundColor('#0a0e1a');
-    this.add.text(400, 70, 'FREETOWN STREET RACE', {
-      fontSize: '34px', color: '#ffdd44', fontStyle: 'bold'
+    this.add.text(400, 50, 'FREETOWN STREET RACE', {
+      fontSize: '32px', color: '#ffdd44', fontStyle: 'bold'
     }).setOrigin(0.5);
 
-    this.add.text(400, 130, 'Choose your vehicle', { fontSize: '18px', color: '#aaa' }).setOrigin(0.5);
+    this.add.text(400, 100, 'Choose your vehicle', { fontSize: '18px', color: '#aaa' }).setOrigin(0.5);
 
     const vehicles = [
       { key: 'sedan', name: 'Red Sedan', color: 0xff3333 },
@@ -32,8 +38,8 @@ class MenuScene extends Phaser.Scene {
     ];
 
     vehicles.forEach((v, i) => {
-      const y = 190 + i * 58;
-      const btn = this.add.rectangle(400, y, 260, 48, v.color).setInteractive();
+      const y = 160 + i * 55;
+      const btn = this.add.rectangle(400, y, 260, 46, v.color).setInteractive();
       this.add.text(400, y, v.name, { fontSize: '18px', color: '#000' }).setOrigin(0.5);
       btn.on('pointerdown', () => {
         selectedVehicle = v.key;
@@ -41,7 +47,7 @@ class MenuScene extends Phaser.Scene {
       });
     });
 
-    this.add.text(400, 520, 'Collect fuel • Avoid traffic, people & stalls\nCrash or out of fuel = game over', {
+    this.add.text(400, 480, 'Hub map loaded • Drive between hubs\nCollect fuel • Avoid traffic', {
       fontSize: '14px', color: '#888', align: 'center'
     }).setOrigin(0.5);
   }
@@ -51,7 +57,6 @@ class GameScene extends Phaser.Scene {
   constructor() { super('GameScene'); }
 
   preload() {
-    // Load JPG sprites from assets folder
     this.load.image('sedan', 'assets/sedan.jpg');
     this.load.image('taxi', 'assets/taxi.jpg');
     this.load.image('sports', 'assets/sports.jpg');
@@ -62,9 +67,7 @@ class GameScene extends Phaser.Scene {
     this.load.image('fuel', 'assets/fuel.jpg');
     this.load.image('stall', 'assets/stall.jpg');
 
-    this.load.on('loaderror', () => {
-      this.createFallbackSprites();
-    });
+    this.load.on('loaderror', () => this.createFallbackSprites());
   }
 
   createFallbackSprites() {
@@ -86,129 +89,92 @@ class GameScene extends Phaser.Scene {
     this.gameOver = false;
     this.fuel = 100;
 
-    this.buildWorld();
+    this.drawTrack();
 
-    this.car = this.add.sprite(400, 450, selectedVehicle).setScale(0.12);
+    // Start at Cotton Tree
+    const startHub = trackData.hubs.find(h => h.id === 'cotton_tree');
+    this.car = this.add.sprite(startHub.spawnPoint.x, startHub.spawnPoint.y, selectedVehicle).setScale(0.1);
     this.physics.add.existing(this.car);
-    this.car.body.setSize(30, 50);
+    this.car.body.setSize(28, 48);
 
     this.fuels = this.physics.add.group();
     this.traffic = this.physics.add.group();
-    this.peds = this.physics.add.group();
-    this.obstacles = this.physics.add.staticGroup();
 
-    for (let i = 0; i < 7; i++) {
-      const f = this.fuels.create(280 + Math.random()*240, -300 - i*550, 'fuel');
-      f.setScale(0.08);
+    // Simple fuel and traffic for now
+    for (let i = 0; i < 5; i++) {
+      const f = this.fuels.create(300 + Math.random()*400, 600 + i*200, 'fuel');
+      f.setScale(0.07);
+    }
+    for (let i = 0; i < 6; i++) {
+      const car = this.traffic.create(350 + Math.random()*100, 500 + i*250, i%2 ? 'truck' : 'taxi');
+      car.setScale(0.08);
+      car.body.setVelocityY(80);
     }
 
-    for (let i = 0; i < 12; i++) {
-      const goingDown = i % 2 === 0;
-      const key = i % 4 === 0 ? 'truck' : ['taxi','sports','suv','sedan'][i % 4];
-      const car = this.traffic.create(
-        goingDown ? 270 + Math.random()*70 : 460 + Math.random()*70,
-        150 - i * 420,
-        key
-      );
-      car.setScale(0.1);
-      car.body.setVelocityY(goingDown ? 110 : -85);
-      car.setRotation(goingDown ? 0 : Math.PI);
-    }
-
-    for (let i = 0; i < 10; i++) {
-      const p = this.peds.create(190 + Math.random()*420, -100 - i*480, 'ped');
-      p.setScale(0.08);
-      p.body.setVelocityX(Math.random() > 0.5 ? 30 : -30);
-    }
-
-    for (let i = 0; i < 8; i++) {
-      const stall = this.obstacles.create(210 + (i%2)*380, 250 - i*100, 'stall');
-      stall.setScale(0.1);
-      stall.refreshBody();
-    }
-
-    this.physics.add.overlap(this.car, this.fuels, (car, fuel) => {
-      fuel.destroy();
-      this.fuel = Math.min(100, this.fuel + 30);
+    this.physics.add.overlap(this.car, this.fuels, (c, f) => {
+      f.destroy();
+      this.fuel = Math.min(100, this.fuel + 25);
     });
     this.physics.add.collider(this.car, this.traffic, () => this.lose('Hit traffic!'));
-    this.physics.add.collider(this.car, this.peds, () => this.lose('Hit a pedestrian!'));
-    this.physics.add.collider(this.car, this.obstacles, () => this.lose('Hit an obstacle!'));
 
     this.cameras.main.startFollow(this.car, true, 0.08, 0.08);
-    this.cameras.main.setBounds(0, -5000, 800, 7500);
+    this.cameras.main.setBounds(0, 0, 1200, 1800);
 
-    this.hud = this.add.text(16, 16, '', { fontSize: '18px', color: '#fff' }).setScrollFactor(0);
+    this.hud = this.add.text(16, 16, '', { fontSize: '16px', color: '#fff' }).setScrollFactor(0);
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,P,ESC');
-    this.startY = this.car.y;
-
-    this.pauseText = this.add.text(400, 300, 'PAUSED\n\nP / ESC', {
-      fontSize: '28px', color: '#fff', align: 'center', backgroundColor: '#000c',
-      padding: { x: 20, y: 14 }
-    }).setOrigin(0.5).setScrollFactor(0).setVisible(false);
-
-    this.input.keyboard.on('keydown-P', () => this.togglePause());
-    this.input.keyboard.on('keydown-ESC', () => this.togglePause());
   }
 
-  buildWorld() {
-    this.add.rectangle(400, 2500, 520, 9000, 0x2a2a2a);
-    this.add.rectangle(400, 2500, 8, 9000, 0xffee44);
-    this.add.rectangle(130, 2500, 55, 9000, 0x3a4a3a);
-    this.add.rectangle(670, 2500, 55, 9000, 0x3a4a3a);
+  drawTrack() {
+    if (!trackData) return;
 
-    for (let i = 0; i < 45; i++) {
-      const y = 900 - i * 190;
-      this.add.rectangle(60, y, 85, 120, Phaser.Display.Color.RandomRGB(60,150).color);
-      this.add.rectangle(740, y, 85, 120, Phaser.Display.Color.RandomRGB(60,150).color);
-    }
+    // Draw roads
+    trackData.roads.forEach(road => {
+      const g = this.add.graphics();
+      g.lineStyle(road.roadWidth || 120, 0x333333, 1);
+      g.beginPath();
+      road.waypoints.forEach((wp, i) => {
+        if (i === 0) g.moveTo(wp.x, wp.y);
+        else g.lineTo(wp.x, wp.y);
+      });
+      g.strokePath();
 
-    this.add.rectangle(400, -1100, 320, 150, 0x445566);
-    this.add.text(400, -1100, 'NATIONAL STADIUM', { fontSize: '16px', color: '#fff' }).setOrigin(0.5);
+      // Center line
+      g.lineStyle(4, 0xffee44, 0.8);
+      g.beginPath();
+      road.waypoints.forEach((wp, i) => {
+        if (i === 0) g.moveTo(wp.x, wp.y);
+        else g.lineTo(wp.x, wp.y);
+      });
+      g.strokePath();
+    });
 
-    this.add.rectangle(400, -2400, 520, 50, 0x555555);
-    this.add.text(400, -2420, 'OVERHEAD BRIDGE', { fontSize: '14px', color: '#fff' }).setOrigin(0.5);
-
-    this.add.rectangle(90, -3600, 160, 900, 0x1a6aaa);
-    this.add.text(400, -3400, 'LUMLEY BEACH ROAD', {
-      fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3}
-    }).setOrigin(0.5);
-
-    for (let i = 0; i < 10; i++) {
-      this.add.circle(170, -3100 - i*90, 15, 0x22aa44);
-      this.add.circle(630, -3100 - i*90, 15, 0x22aa44);
-    }
-
-    this.add.text(400, 50, 'CENTRAL MARKET', {
-      fontSize: '18px', color: '#fff', backgroundColor: '#000a', padding:{x:6,y:3}
-    }).setOrigin(0.5);
+    // Draw hubs
+    trackData.hubs.forEach(hub => {
+      this.add.circle(hub.x, hub.y, hub.triggerRadius, 0x44aa44, 0.25);
+      this.add.circle(hub.x, hub.y, 18, 0xffdd44);
+      this.add.text(hub.x, hub.y - 40, hub.name, {
+        fontSize: '14px', color: '#fff', backgroundColor: '#000a', padding: { x: 6, y: 3 }
+      }).setOrigin(0.5);
+    });
   }
 
   lose(reason) {
     if (this.gameOver) return;
     this.gameOver = true;
     this.physics.pause();
-    this.car.body.setVelocity(0);
     this.add.text(400, 300, 'GAME OVER\n' + reason + '\n\nClick to menu', {
-      fontSize: '26px', color: '#fff', align: 'center', backgroundColor: '#000c',
-      padding: { x: 18, y: 14 }
+      fontSize: '24px', color: '#fff', align: 'center', backgroundColor: '#000c',
+      padding: { x: 16, y: 12 }
     }).setOrigin(0.5).setScrollFactor(0).setInteractive()
       .on('pointerdown', () => this.scene.start('MenuScene'));
-  }
-
-  togglePause() {
-    if (this.gameOver) return;
-    this.paused = !this.paused;
-    this.pauseText.setVisible(this.paused);
-    this.paused ? this.physics.pause() : this.physics.resume();
   }
 
   update() {
     if (this.paused || this.gameOver) return;
 
     let vx = 0, vy = 0;
-    const speed = selectedVehicle === 'bike' ? 290 : 250;
+    const speed = selectedVehicle === 'bike' ? 280 : 240;
 
     if (this.cursors.up.isDown || this.keys.W.isDown) vy = -speed;
     if (this.cursors.down.isDown || this.keys.S.isDown) vy = speed * 0.5;
@@ -218,24 +184,10 @@ class GameScene extends Phaser.Scene {
     this.car.body.setVelocity(vx, vy);
     if (vx || vy) this.car.rotation = Math.atan2(vy, vx) + Math.PI/2;
 
-    if (vy < 0) this.fuel -= 0.035;
+    if (vy < 0) this.fuel -= 0.03;
     if (this.fuel <= 0) this.lose('Out of fuel!');
 
-    const dist = Math.max(0, Math.floor((this.startY - this.car.y)/4));
-    this.hud.setText(`Fuel: ${Math.floor(this.fuel)}%   Distance: ${dist}m`);
-
-    this.traffic.getChildren().forEach(c => {
-      if (Math.abs(c.y - this.car.y) > 900) {
-        c.y = this.car.y - 700 - Math.random()*400;
-        c.x = Math.random() > 0.5 ? 270 + Math.random()*70 : 460 + Math.random()*70;
-      }
-    });
-
-    if (this.car.y < -4200) {
-      this.hud.setText('FINISH! Lumley Beach Road');
-      this.car.body.setVelocity(0);
-      this.gameOver = true;
-    }
+    this.hud.setText(`Fuel: ${Math.floor(this.fuel)}%`);
   }
 }
 
