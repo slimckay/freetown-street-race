@@ -1,0 +1,141 @@
+{
+  "name": "Freetown Street Race",
+  "version": "1.0",
+  "tileSize": 32,
+  "hubs": [
+    {
+      "id": "cotton_tree",
+      "name": "Cotton Tree",
+      "x": 400,
+      "y": 400,
+      "spawnPoint": { "x": 400, "y": 450 },
+      "triggerRadius": 120,
+      "supportedModes": ["sprint", "time_trial", "crew_lobby"],
+      "pitRepairZone": { "x": 350, "y": 500, "width": 100, "height": 60 }
+    },
+    {
+      "id": "siaka_stevens",
+      "name": "Siaka Stevens Street",
+      "x": 400,
+      "y": 900,
+      "spawnPoint": { "x": 400, "y": 950 },
+      "triggerRadius": 100,
+      "supportedModes": ["sprint", "drift", "time_trial"],
+      "pitRepairZone": { "x": 450, "y": 1000, "width": 80, "height": 50 }
+    },
+    {
+      "id": "sanni_abacha",
+      "name": "Sanni Abacha Street",
+      "x": 700,
+      "y": 700,
+      "spawnPoint": { "x": 700, "y": 750 },
+      "triggerRadius": 90,
+      "supportedModes": ["sprint", "time_trial"],
+      "pitRepairZone": null
+    },
+    {
+      "id": "wilkinson",
+      "name": "Wilkinson Road",
+      "x": 200,
+      "y": 1200,
+      "spawnPoint": { "x": 200, "y": 1250 },
+      "triggerRadius": 110,
+      "supportedModes": ["sprint", "drift", "time_trial", "crew_lobby"],
+      "pitRepairZone": { "x": 150, "y": 1300, "width": 90, "height": 50 }
+    },
+    {
+      "id": "lumley",
+      "name": "Lumley Beach Road",
+      "x": 900,
+      "y": 1400,
+      "spawnPoint": { "x": 900, "y": 1450 },
+      "triggerRadius": 140,
+      "supportedModes": ["sprint", "time_trial", "crew_lobby"],
+      "pitRepairZone": { "x": 850, "y": 1500, "width": 100, "height": 60 }
+    }
+  ],
+  "roads": [
+    {
+      "id": "cotton_to_siaka",
+      "from": "cotton_tree",
+      "to": "siaka_stevens",
+      "bidirectional": true,
+      "roadWidth": 180,
+      "speedLimitMultiplier": 1.0,
+      "surfaceType": "asphalt",
+      "driftGrip": 0.85,
+      "waypoints": [
+        { "x": 400, "y": 450 },
+        { "x": 400, "y": 600 },
+        { "x": 400, "y": 750 },
+        { "x": 400, "y": 900 }
+      ]
+    },
+    {
+      "id": "siaka_to_sanni",
+      "from": "siaka_stevens",
+      "to": "sanni_abacha",
+      "bidirectional": true,
+      "roadWidth": 140,
+      "speedLimitMultiplier": 0.9,
+      "surfaceType": "market_cobble",
+      "driftGrip": 0.7,
+      "waypoints": [
+        { "x": 400, "y": 950 },
+        { "x": 500, "y": 850 },
+        { "x": 600, "y": 780 },
+        { "x": 700, "y": 750 }
+      ]
+    },
+    {
+      "id": "siaka_to_wilkinson",
+      "from": "siaka_stevens",
+      "to": "wilkinson",
+      "bidirectional": true,
+      "roadWidth": 160,
+      "speedLimitMultiplier": 1.1,
+      "surfaceType": "asphalt",
+      "driftGrip": 0.9,
+      "waypoints": [
+        { "x": 400, "y": 950 },
+        { "x": 300, "y": 1050 },
+        { "x": 250, "y": 1150 },
+        { "x": 200, "y": 1250 }
+      ]
+    },
+    {
+      "id": "wilkinson_to_lumley",
+      "from": "wilkinson",
+      "to": "lumley",
+      "bidirectional": true,
+      "roadWidth": 200,
+      "speedLimitMultiplier": 1.2,
+      "surfaceType": "coastal_gravel",
+      "driftGrip": 0.65,
+      "waypoints": [
+        { "x": 200, "y": 1250 },
+        { "x": 400, "y": 1300 },
+        { "x": 600, "y": 1350 },
+        { "x": 800, "y": 1400 },
+        { "x": 900, "y": 1450 }
+      ]
+    },
+    {
+      "id": "sanni_to_lumley",
+      "from": "sanni_abacha",
+      "to": "lumley",
+      "bidirectional": true,
+      "roadWidth": 170,
+      "speedLimitMultiplier": 1.05,
+      "surfaceType": "asphalt",
+      "driftGrip": 0.8,
+      "waypoints": [
+        { "x": 700, "y": 750 },
+        { "x": 750, "y": 900 },
+        { "x": 820, "y": 1100 },
+        { "x": 880, "y": 1300 },
+        { "x": 900, "y": 1450 }
+      ]
+    }
+  ]
+}
