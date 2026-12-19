@@ -47,7 +47,7 @@ class MenuScene extends Phaser.Scene {
       });
     });
 
-    this.add.text(400, 480, 'Hub map loaded • Drive between hubs\nCollect fuel • Avoid traffic', {
+    this.add.text(400, 480, 'Taxi mode: pick up passenger & drop off\nMinimap top-right', {
       fontSize: '14px', color: '#888', align: 'center'
     }).setOrigin(0.5);
   }
@@ -66,7 +66,6 @@ class GameScene extends Phaser.Scene {
     this.load.image('ped', 'assets/ped.jpg');
     this.load.image('fuel', 'assets/fuel.jpg');
     this.load.image('stall', 'assets/stall.jpg');
-
     this.load.on('loaderror', () => this.createFallbackSprites());
   }
 
@@ -88,10 +87,11 @@ class GameScene extends Phaser.Scene {
     this.paused = false;
     this.gameOver = false;
     this.fuel = 100;
+    this.hasPassenger = false;
+    this.currentTask = null;
 
     this.drawTrack();
 
-    // Start at Cotton Tree
     const startHub = trackData.hubs.find(h => h.id === 'cotton_tree');
     this.car = this.add.sprite(startHub.spawnPoint.x, startHub.spawnPoint.y, selectedVehicle).setScale(0.1);
     this.physics.add.existing(this.car);
@@ -100,7 +100,6 @@ class GameScene extends Phaser.Scene {
     this.fuels = this.physics.add.group();
     this.traffic = this.physics.add.group();
 
-    // Simple fuel and traffic for now
     for (let i = 0; i < 5; i++) {
       const f = this.fuels.create(300 + Math.random()*400, 600 + i*200, 'fuel');
       f.setScale(0.07);
@@ -120,15 +119,39 @@ class GameScene extends Phaser.Scene {
     this.cameras.main.startFollow(this.car, true, 0.08, 0.08);
     this.cameras.main.setBounds(0, 0, 1200, 1800);
 
+    // Minimap
+    this.minimap = this.add.graphics().setScrollFactor(0);
+    this.minimapBg = this.add.rectangle(700, 100, 160, 160, 0x000000, 0.6).setScrollFactor(0);
+
+    // Task text
+    this.taskText = this.add.text(16, 50, '', { fontSize: '15px', color: '#ffdd44' }).setScrollFactor(0);
     this.hud = this.add.text(16, 16, '', { fontSize: '16px', color: '#fff' }).setScrollFactor(0);
+
     this.cursors = this.input.keyboard.createCursorKeys();
     this.keys = this.input.keyboard.addKeys('W,A,S,D,P,ESC');
+
+    this.startNewTask();
+  }
+
+  startNewTask() {
+    if (selectedVehicle !== 'taxi') {
+      this.taskText.setText('Free roam');
+      return;
+    }
+    const hubs = trackData.hubs;
+    const pickup = hubs[Math.floor(Math.random() * hubs.length)];
+    let dropoff;
+    do {
+      dropoff = hubs[Math.floor(Math.random() * hubs.length)];
+    } while (dropoff.id === pickup.id);
+
+    this.currentTask = { pickup, dropoff, stage: 'pickup' };
+    this.taskText.setText(`Taxi: Pick up at ${pickup.name}`);
   }
 
   drawTrack() {
     if (!trackData) return;
 
-    // Draw roads
     trackData.roads.forEach(road => {
       const g = this.add.graphics();
       g.lineStyle(road.roadWidth || 120, 0x333333, 1);
@@ -139,7 +162,6 @@ class GameScene extends Phaser.Scene {
       });
       g.strokePath();
 
-      // Center line
       g.lineStyle(4, 0xffee44, 0.8);
       g.beginPath();
       road.waypoints.forEach((wp, i) => {
@@ -149,14 +171,61 @@ class GameScene extends Phaser.Scene {
       g.strokePath();
     });
 
-    // Draw hubs
     trackData.hubs.forEach(hub => {
-      this.add.circle(hub.x, hub.y, hub.triggerRadius, 0x44aa44, 0.25);
-      this.add.circle(hub.x, hub.y, 18, 0xffdd44);
-      this.add.text(hub.x, hub.y - 40, hub.name, {
-        fontSize: '14px', color: '#fff', backgroundColor: '#000a', padding: { x: 6, y: 3 }
+      this.add.circle(hub.x, hub.y, hub.triggerRadius, 0x44aa44, 0.2);
+      this.add.circle(hub.x, hub.y, 16, 0xffdd44);
+      this.add.text(hub.x, hub.y - 36, hub.name, {
+        fontSize: '13px', color: '#fff', backgroundColor: '#000a', padding: { x: 5, y: 2 }
       }).setOrigin(0.5);
     });
+  }
+
+  updateMinimap() {
+    this.minimap.clear();
+    const scale = 0.12;
+    const ox = 620, oy = 20;
+
+    // Roads
+    this.minimap.lineStyle(2, 0x666666);
+    trackData.roads.forEach(road => {
+      this.minimap.beginPath();
+      road.waypoints.forEach((wp, i) => {
+        const x = ox + wp.x * scale;
+        const y = oy + wp.y * scale;
+        if (i === 0) this.minimap.moveTo(x, y);
+        else this.minimap.lineTo(x, y);
+      });
+      this.minimap.strokePath();
+    });
+
+    // Hubs
+    trackData.hubs.forEach(hub => {
+      this.minimap.fillStyle(0xffdd44);
+      this.minimap.fillCircle(ox + hub.x * scale, oy + hub.y * scale, 3);
+    });
+
+    // Player
+    this.minimap.fillStyle(0xff3333);
+    this.minimap.fillCircle(ox + this.car.x * scale, oy + this.car.y * scale, 4);
+  }
+
+  checkTask() {
+    if (!this.currentTask || selectedVehicle !== 'taxi') return;
+
+    const task = this.currentTask;
+    const dist = Phaser.Math.Distance.Between(this.car.x, this.car.y, task.stage === 'pickup' ? task.pickup.x : task.dropoff.x, task.stage === 'pickup' ? task.pickup.y : task.dropoff.y);
+
+    if (dist < 80) {
+      if (task.stage === 'pickup') {
+        this.hasPassenger = true;
+        task.stage = 'dropoff';
+        this.taskText.setText(`Drop off at ${task.dropoff.name}`);
+      } else {
+        this.taskText.setText('Passenger delivered! +20 fuel');
+        this.fuel = Math.min(100, this.fuel + 20);
+        this.time.delayedCall(2000, () => this.startNewTask());
+      }
+    }
   }
 
   lose(reason) {
@@ -184,10 +253,12 @@ class GameScene extends Phaser.Scene {
     this.car.body.setVelocity(vx, vy);
     if (vx || vy) this.car.rotation = Math.atan2(vy, vx) + Math.PI/2;
 
-    if (vy < 0) this.fuel -= 0.03;
+    if (vy < 0) this.fuel -= 0.025;
     if (this.fuel <= 0) this.lose('Out of fuel!');
 
     this.hud.setText(`Fuel: ${Math.floor(this.fuel)}%`);
+    this.updateMinimap();
+    this.checkTask();
   }
 }
 
