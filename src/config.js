@@ -6,7 +6,9 @@ const config = {
   backgroundColor: '#1a2a1a',
   physics: {
     default: 'arcade',
-    arcade: { debug: false }
+    arcade: {
+      debug: false,
+    }
   },
-  scene: [BootScene, GameScene]
+  scene: [BootScene, GameScene, PauseScene]
 };
